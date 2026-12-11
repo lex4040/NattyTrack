@@ -37,6 +37,7 @@ export function HistoryProgressView({
 }: HistoryProgressViewProps) {
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('topWeight');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [selectedDateFilter, setSelectedDateFilter] = useState<string | null>(null);
 
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -443,14 +444,15 @@ export function HistoryProgressView({
         ) : (
           sortedHistory.map((session) => {
             const expanded = expandedSessionId === session.id;
+            const confirmingDelete = confirmDeleteId === session.id;
             return (
               <div key={session.id} className="surface-card rounded-2xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setExpandedSessionId(expanded ? null : session.id)}
-                  className="w-full p-4 text-left flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/30 transition-colors"
-                >
-                  <div className="min-w-0">
+                <div className="p-4 flex items-center justify-between gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedSessionId(expanded ? null : session.id)}
+                    className="min-w-0 flex-1 text-left cursor-pointer"
+                  >
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-extrabold text-white">
                         Day {session.dayIndex} · {session.dayTitle}
@@ -466,13 +468,68 @@ export function HistoryProgressView({
                       {session.completedSets} {session.completedSets === 1 ? 'set' : 'sets'} ·{' '}
                       {formatVolume(session.totalVolumeKg, unit)}
                     </p>
+                  </button>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      id={`delete-session-btn-${session.id}`}
+                      type="button"
+                      onClick={() =>
+                        setConfirmDeleteId(confirmingDelete ? null : session.id)
+                      }
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                        confirmingDelete
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          : 'bg-slate-800/80 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400'
+                      }`}
+                      aria-label={`Delete Day ${session.dayIndex} workout`}
+                      title="Delete finished workout"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSessionId(expanded ? null : session.id)}
+                      className="w-9 h-9 rounded-xl bg-slate-800/60 hover:bg-slate-700/80 text-slate-400 flex items-center justify-center cursor-pointer"
+                      aria-label={expanded ? 'Collapse session' : 'Expand session'}
+                    >
+                      {expanded ? (
+                        <ChevronUp className="w-4 h-4" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
-                  {expanded ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                  )}
-                </button>
+                </div>
+
+                {confirmingDelete && (
+                  <div className="mx-4 mb-3 rounded-xl bg-rose-500/12 border border-rose-500/30 px-3 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-rose-200">
+                      Delete this finished workout?
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-200 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        id={`confirm-delete-session-${session.id}`}
+                        type="button"
+                        onClick={() => {
+                          onDeleteSession(session.id);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-xs font-extrabold text-white cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {expanded && (
                   <div className="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-2.5">
@@ -502,17 +559,6 @@ export function HistoryProgressView({
                         </div>
                       );
                     })}
-
-                    <div className="flex justify-end pt-1">
-                      <button
-                        type="button"
-                        onClick={() => onDeleteSession(session.id)}
-                        className="text-xs font-semibold text-rose-400 hover:text-rose-300 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete Session
-                      </button>
-                    </div>
                   </div>
                 )}
               </div>

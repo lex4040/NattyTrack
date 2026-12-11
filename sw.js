@@ -4,13 +4,13 @@
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'nattytrack-offline-v1';
+const CACHE_NAME = 'nattytrack-offline-v2';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './assets/index-BoFVuQg8.css',
-  './assets/index-Bs3vZLqM.js',
+  './assets/index-BsPTPC01.css',
+  './assets/index-ECCGvS9L.js',
   './manifest.json',
   './manifest.webmanifest',
   './favicon-32.png',

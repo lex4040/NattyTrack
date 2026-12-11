@@ -15,10 +15,29 @@ export function getDefaultState(): NattyTrackState {
       mealsPerDay: 4,
     },
     exerciseSwaps: {},
+    exerciseNotes: {},
     history: [],
     activeDrafts: {},
     recoveryLogs: {},
   };
+}
+
+function normalizeDrafts(
+  raw: NattyTrackState['activeDrafts'] | undefined
+): NattyTrackState['activeDrafts'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: NattyTrackState['activeDrafts'] = {};
+  for (const [k, d] of Object.entries(raw)) {
+    if (!d || typeof d !== 'object') continue;
+    const dayIdx = Number(k);
+    result[dayIdx] = {
+      ...d,
+      accumulatedSeconds: typeof d.accumulatedSeconds === 'number' ? d.accumulatedSeconds : 0,
+      timerRunning: typeof d.timerRunning === 'boolean' ? d.timerRunning : false,
+      lastResumedAt: typeof d.lastResumedAt === 'number' ? d.lastResumedAt : null,
+    };
+  }
+  return result;
 }
 
 export function loadState(): NattyTrackState {
@@ -31,8 +50,9 @@ export function loadState(): NattyTrackState {
       version: 1,
       settings: { ...defaults.settings, ...(parsed.settings ?? {}) },
       exerciseSwaps: parsed.exerciseSwaps ?? {},
+      exerciseNotes: parsed.exerciseNotes ?? {},
       history: Array.isArray(parsed.history) ? parsed.history : [],
-      activeDrafts: parsed.activeDrafts ?? {},
+      activeDrafts: normalizeDrafts(parsed.activeDrafts),
       recoveryLogs: parsed.recoveryLogs ?? {},
     };
   } catch {
@@ -71,8 +91,9 @@ export function parseImportedState(jsonText: string): NattyTrackState {
     version: 1,
     settings: { ...defaults.settings, ...parsed.settings },
     exerciseSwaps: parsed.exerciseSwaps ?? {},
+    exerciseNotes: parsed.exerciseNotes ?? {},
     history: Array.isArray(parsed.history) ? parsed.history : [],
-    activeDrafts: parsed.activeDrafts ?? {},
+    activeDrafts: normalizeDrafts(parsed.activeDrafts),
     recoveryLogs: parsed.recoveryLogs ?? {},
   };
 }

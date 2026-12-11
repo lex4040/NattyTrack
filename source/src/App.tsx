@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { ExerciseFormModal } from './components/ExerciseFormModal';
 import { HistoryProgressView } from './components/HistoryProgressView';
+import { PlateCalculatorModal } from './components/PlateCalculatorModal';
 import { RecoveryView } from './components/RecoveryView';
 import { RestTimerBar, type RestTimerState } from './components/RestTimerBar';
 import { SettingsModal } from './components/SettingsModal';
@@ -31,6 +32,7 @@ import {
   buildInitialDraft,
   finalizeWorkoutSession,
   getDeloadWeightKg,
+  getDraftElapsedSeconds,
   getEffectiveSetCount,
   getLastSessionForExercise,
 } from './utils/progression';
@@ -51,6 +53,7 @@ const INITIAL_TIMER: RestTimerState = {
   finished: false,
   remainingSeconds: 0,
   totalSeconds: 0,
+  endsAt: null,
   exerciseName: '',
 };
 
@@ -85,21 +88,39 @@ export function App() {
   } | null>(null);
   const [summaryModal, setSummaryModal] = useState<SessionSummaryData | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [plateCalcOpen, setPlateCalcOpen] = useState(false);
 
-  // Rest timer state & interval ref
+  // Rest timer state (wall-clock based so iPhone 13 screen-lock never drifts)
   const [restTimer, setRestTimer] = useState<RestTimerState>(INITIAL_TIMER);
   const soundEnabledRef = useRef(state.settings.soundEnabled);
   soundEnabledRef.current = state.settings.soundEnabled;
+
+  // Prime iPhone 13 audio on the user's very first touch anywhere in the app
+  useEffect(() => {
+    const prime = () => {
+      unlockAudio();
+    };
+    window.addEventListener('pointerdown', prime, { once: true, passive: true });
+    window.addEventListener('touchstart', prime, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', prime);
+      window.removeEventListener('touchstart', prime);
+    };
+  }, []);
 
   // Persist every state change to localStorage
   useEffect(() => {
     saveState(state);
   }, [state]);
 
-  // Keep iPhone 13 screen awake during active workouts or active rest timers (iOS 16.4+ Wake Lock API)
+  // Keep iPhone 13 screen awake during active running workouts or active rest timers
+  const currentDraftForWake = state.activeDrafts[selectedWorkoutDay];
+  const wakeNeeded =
+    (activeTab === 'workout' && Boolean(currentDraftForWake?.timerRunning)) ||
+    (restTimer.active && restTimer.running);
+
   useEffect(() => {
-    const needsWakeLock = activeTab === 'workout' || (restTimer.active && restTimer.running);
-    if (!needsWakeLock) return;
+    if (!wakeNeeded) return;
 
     const wakeLockApi = (
       navigator as Navigator & {
@@ -135,16 +156,19 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       sentinel?.release().catch(() => {});
     };
-  }, [activeTab, restTimer.active, restTimer.running]);
+  }, [wakeNeeded]);
 
-  // Countdown tick effect
+  // Wall-clock Rest Timer tick + visibility sync so iOS never misses 0:00
   useEffect(() => {
-    if (!restTimer.active || !restTimer.running || restTimer.finished) return;
+    if (!restTimer.active || !restTimer.running || restTimer.finished || !restTimer.endsAt) {
+      return;
+    }
 
-    const id = window.setInterval(() => {
+    const syncClock = () => {
       setRestTimer((prev) => {
-        if (!prev.active || !prev.running || prev.finished) return prev;
-        if (prev.remainingSeconds <= 1) {
+        if (!prev.active || !prev.running || prev.finished || !prev.endsAt) return prev;
+        const left = Math.ceil((prev.endsAt - Date.now()) / 1000);
+        if (left <= 0) {
           if (soundEnabledRef.current) {
             playRestTimerChime();
           }
@@ -153,17 +177,29 @@ export function App() {
             remainingSeconds: 0,
             running: false,
             finished: true,
+            endsAt: null,
           };
         }
+        if (left === prev.remainingSeconds) return prev;
         return {
           ...prev,
-          remainingSeconds: prev.remainingSeconds - 1,
+          remainingSeconds: left,
         };
       });
-    }, 1000);
+    };
 
-    return () => window.clearInterval(id);
-  }, [restTimer.active, restTimer.running, restTimer.finished]);
+    syncClock();
+    const id = window.setInterval(syncClock, 250);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    document.addEventListener('visibilitychange', onVis);
+
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [restTimer.active, restTimer.running, restTimer.finished, restTimer.endsAt]);
 
   const startRestTimer = useCallback((seconds: number, exerciseName: string) => {
     unlockAudio();
@@ -174,6 +210,7 @@ export function App() {
       finished: false,
       remainingSeconds: safeSec,
       totalSeconds: safeSec,
+      endsAt: Date.now() + safeSec * 1000,
       exerciseName,
     });
   }, []);
@@ -193,6 +230,7 @@ export function App() {
   );
 
   const handleSelectDay = (dayIndex: number) => {
+    unlockAudio();
     const day = getDayByIndex(dayIndex);
     if (day.type === 'rest') {
       setSelectedRecoveryDay(dayIndex);
@@ -218,12 +256,56 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleToggleWorkoutTimer = () => {
+    unlockAudio();
+    const now = Date.now();
+    setState((prev) => {
+      const draft = ensureDraftForDay(selectedWorkoutDay, prev);
+      const nextDraft: ActiveWorkoutDraft = draft.timerRunning
+        ? {
+            ...draft,
+            accumulatedSeconds: getDraftElapsedSeconds(draft, now),
+            timerRunning: false,
+            lastResumedAt: null,
+          }
+        : {
+            ...draft,
+            timerRunning: true,
+            lastResumedAt: now,
+          };
+      return {
+        ...prev,
+        activeDrafts: {
+          ...prev.activeDrafts,
+          [selectedWorkoutDay]: nextDraft,
+        },
+      };
+    });
+  };
+
+  const handleResetWorkoutTimer = () => {
+    setState((prev) => {
+      const draft = ensureDraftForDay(selectedWorkoutDay, prev);
+      return {
+        ...prev,
+        activeDrafts: {
+          ...prev.activeDrafts,
+          [selectedWorkoutDay]: {
+            ...draft,
+            accumulatedSeconds: 0,
+            timerRunning: false,
+            lastResumedAt: null,
+          },
+        },
+      };
+    });
+  };
+
   const handleUpdateSettings = (patch: Partial<AppSettings>) => {
     setState((prev) => {
       const nextSettings = { ...prev.settings, ...patch };
       let nextDrafts = prev.activeDrafts;
 
-      // If deloadWeek toggled, adapt any unstarted/untouched drafts cleanly
       if (typeof patch.deloadWeek === 'boolean' && patch.deloadWeek !== prev.settings.deloadWeek) {
         const updatedDrafts: Record<number, ActiveWorkoutDraft> = {};
         for (const [key, draft] of Object.entries(prev.activeDrafts)) {
@@ -275,6 +357,30 @@ export function App() {
     });
   };
 
+  const handleFillWeightDown = (slotId: string) => {
+    setState((prev) => {
+      const draft = ensureDraftForDay(selectedWorkoutDay, prev);
+      const nextExercises = draft.exercises.map((ex) => {
+        if (ex.slotId !== slotId || ex.sets.length < 2) return ex;
+        const firstWeight = ex.sets[0].weightKg;
+        if (firstWeight === null) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map((s, idx) =>
+            idx === 0 || s.completed ? s : { ...s, weightKg: firstWeight }
+          ),
+        };
+      });
+      return {
+        ...prev,
+        activeDrafts: {
+          ...prev.activeDrafts,
+          [selectedWorkoutDay]: { ...draft, exercises: nextExercises },
+        },
+      };
+    });
+  };
+
   const handleToggleCompleteSet = (
     slotId: string,
     setIndex: number,
@@ -290,6 +396,7 @@ export function App() {
       .find((ex) => ex.slotId === slotId)
       ?.sets[setIndex];
     const willComplete = !(existingSet?.completed ?? false);
+    const now = Date.now();
 
     setState((prev) => {
       const draft = ensureDraftForDay(selectedWorkoutDay, prev);
@@ -297,7 +404,6 @@ export function App() {
         if (ex.slotId !== slotId) return ex;
         const nextSets = ex.sets.map((s, idx) => {
           if (idx !== setIndex) return s;
-          // If user checks off a set with empty reps, gently default to slot.repMin so volume/logging isn't 0
           const filledReps =
             willComplete && s.reps === null && slot ? slot.repMin : s.reps;
           return { ...s, completed: willComplete, reps: filledReps };
@@ -305,11 +411,20 @@ export function App() {
         return { ...ex, sets: nextSets };
       });
 
+      // Auto-start workout timer when user checks off their first set (if still at 0:00 and stopped)
+      const shouldAutoStartClock =
+        willComplete && !draft.timerRunning && draft.accumulatedSeconds === 0;
+
       return {
         ...prev,
         activeDrafts: {
           ...prev.activeDrafts,
-          [selectedWorkoutDay]: { ...draft, exercises: nextExercises },
+          [selectedWorkoutDay]: {
+            ...draft,
+            timerRunning: shouldAutoStartClock ? true : draft.timerRunning,
+            lastResumedAt: shouldAutoStartClock ? now : draft.lastResumedAt,
+            exercises: nextExercises,
+          },
         },
       };
     });
@@ -367,6 +482,16 @@ export function App() {
         },
       };
     });
+  };
+
+  const handleUpdateExerciseNote = (exerciseId: string, note: string) => {
+    setState((prev) => ({
+      ...prev,
+      exerciseNotes: {
+        ...prev.exerciseNotes,
+        [exerciseId]: note,
+      },
+    }));
   };
 
   const handleSwapExercise = (slotId: string, nextExerciseId: string) => {
@@ -452,6 +577,13 @@ export function App() {
     });
     setRestTimer(INITIAL_TIMER);
     setActiveTab('dashboard');
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    setState((prev) => ({
+      ...prev,
+      history: prev.history.filter((s) => s.id !== sessionId),
+    }));
   };
 
   // Current recovery log for today + selected recovery day
@@ -592,6 +724,7 @@ export function App() {
               handleUpdateSettings({ deloadWeek: !state.settings.deloadWeek })
             }
             onSelectDay={handleSelectDay}
+            onDeleteSession={handleDeleteSession}
           />
         )}
 
@@ -600,6 +733,7 @@ export function App() {
             dayIndex={selectedWorkoutDay}
             draft={activeDraft}
             history={state.history}
+            exerciseNotes={state.exerciseNotes}
             unit={state.settings.unit}
             deloadWeek={state.settings.deloadWeek}
             onBack={() => setActiveTab('dashboard')}
@@ -609,13 +743,18 @@ export function App() {
                 unit: state.settings.unit === 'kg' ? 'lb' : 'kg',
               })
             }
+            onToggleWorkoutTimer={handleToggleWorkoutTimer}
+            onResetWorkoutTimer={handleResetWorkoutTimer}
             onUpdateSet={handleUpdateSet}
+            onFillWeightDown={handleFillWeightDown}
             onToggleCompleteSet={handleToggleCompleteSet}
             onAddSet={handleAddSet}
             onRemoveLastSet={handleRemoveLastSet}
+            onUpdateExerciseNote={handleUpdateExerciseNote}
             onOpenFormModal={(slot, activeExerciseId) =>
               setFormModal({ slot, activeExerciseId })
             }
+            onOpenPlateCalc={() => setPlateCalcOpen(true)}
             onStartManualRest={startRestTimer}
             onFinishWorkout={handleFinishWorkout}
             onResetDraft={handleResetDraft}
@@ -660,12 +799,7 @@ export function App() {
           <HistoryProgressView
             history={state.history}
             unit={state.settings.unit}
-            onDeleteSession={(sessionId) =>
-              setState((prev) => ({
-                ...prev,
-                history: prev.history.filter((s) => s.id !== sessionId),
-              }))
-            }
+            onDeleteSession={handleDeleteSession}
             onLoadDemoHistory={() =>
               setState((prev) => ({
                 ...prev,
@@ -682,19 +816,54 @@ export function App() {
         soundEnabled={state.settings.soundEnabled}
         onAdjust={(delta) =>
           setRestTimer((prev) => {
-            const nextRem = Math.max(0, prev.remainingSeconds + delta);
+            const currentLeft =
+              prev.running && prev.endsAt
+                ? Math.max(0, Math.ceil((prev.endsAt - Date.now()) / 1000))
+                : prev.remainingSeconds;
+            const nextRem = Math.max(0, currentLeft + delta);
             const nextTotal = Math.max(prev.totalSeconds, nextRem);
+            if (nextRem === 0) {
+              if (soundEnabledRef.current) {
+                playRestTimerChime();
+              }
+              return {
+                ...prev,
+                remainingSeconds: 0,
+                totalSeconds: nextTotal,
+                finished: true,
+                running: false,
+                endsAt: null,
+              };
+            }
             return {
               ...prev,
               remainingSeconds: nextRem,
               totalSeconds: nextTotal,
-              finished: nextRem === 0,
-              running: nextRem > 0 ? prev.running : false,
+              finished: false,
+              endsAt: prev.running ? Date.now() + nextRem * 1000 : null,
             };
           })
         }
         onTogglePause={() =>
-          setRestTimer((prev) => ({ ...prev, running: !prev.running }))
+          setRestTimer((prev) => {
+            if (prev.running) {
+              const left = prev.endsAt
+                ? Math.max(0, Math.ceil((prev.endsAt - Date.now()) / 1000))
+                : prev.remainingSeconds;
+              return {
+                ...prev,
+                running: false,
+                remainingSeconds: left,
+                endsAt: null,
+              };
+            }
+            return {
+              ...prev,
+              running: true,
+              finished: false,
+              endsAt: Date.now() + prev.remainingSeconds * 1000,
+            };
+          })
         }
         onSkip={() => setRestTimer(INITIAL_TIMER)}
         onToggleSound={() =>
@@ -752,6 +921,13 @@ export function App() {
           activeExerciseId={formModal.activeExerciseId}
           onClose={() => setFormModal(null)}
           onSwapExercise={handleSwapExercise}
+        />
+      )}
+
+      {plateCalcOpen && (
+        <PlateCalculatorModal
+          unit={state.settings.unit}
+          onClose={() => setPlateCalcOpen(false)}
         />
       )}
 

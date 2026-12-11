@@ -1,14 +1,21 @@
 import {
+  ArrowDownToLine,
   ArrowLeft,
   ArrowLeftRight,
+  Calculator,
   Check,
   CheckCircle2,
   Clock,
   Flame,
   Maximize2,
+  Pause,
+  Play,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
+  Square,
+  StickyNote,
   Timer,
   Trash2,
   TrendingUp,
@@ -27,6 +34,7 @@ import {
   formatDuration,
   formatWeight,
   getDeloadWeightKg,
+  getDraftElapsedSeconds,
   getLastSessionForExercise,
   kgToDisplay,
 } from '../utils/progression';
@@ -35,16 +43,20 @@ interface ActiveWorkoutViewProps {
   dayIndex: number;
   draft: ActiveWorkoutDraft;
   history: CompletedSession[];
+  exerciseNotes: Record<string, string>;
   unit: WeightUnit;
   deloadWeek: boolean;
   onBack: () => void;
   onSwitchDay: (dayIndex: number) => void;
   onToggleUnit: () => void;
+  onToggleWorkoutTimer: () => void;
+  onResetWorkoutTimer: () => void;
   onUpdateSet: (
     slotId: string,
     setIndex: number,
     patch: Partial<{ weightKg: number | null; reps: number | null; rir: string; completed: boolean }>
   ) => void;
+  onFillWeightDown: (slotId: string) => void;
   onToggleCompleteSet: (
     slotId: string,
     setIndex: number,
@@ -53,7 +65,9 @@ interface ActiveWorkoutViewProps {
   ) => void;
   onAddSet: (slotId: string, defaultRir: string) => void;
   onRemoveLastSet: (slotId: string) => void;
+  onUpdateExerciseNote: (exerciseId: string, note: string) => void;
   onOpenFormModal: (slot: ProgramExerciseSlot, activeExerciseId: string) => void;
+  onOpenPlateCalc: () => void;
   onStartManualRest: (restSeconds: number, exerciseName: string) => void;
   onFinishWorkout: () => void;
   onResetDraft: () => void;
@@ -88,6 +102,7 @@ function WeightNumericInput({
       id={id}
       type="number"
       inputMode="decimal"
+      enterKeyHint="done"
       step="any"
       min="0"
       disabled={disabled}
@@ -103,7 +118,7 @@ function WeightNumericInput({
         setText(val);
         onChangeKg(displayToKg(val, unit));
       }}
-      className="w-full min-h-[42px] px-2 rounded-xl bg-[#0D1117] border border-slate-700/80 focus:border-emerald-500 focus:outline-none text-center font-mono-num text-sm font-bold text-white placeholder:text-slate-600 transition-colors"
+      className="w-full min-h-[42px] px-1.5 rounded-xl bg-[#0D1117] border border-slate-700/80 focus:border-emerald-500 focus:outline-none text-center font-mono-num text-sm font-bold text-white placeholder:text-slate-600 transition-colors"
     />
   );
 }
@@ -112,32 +127,39 @@ export function ActiveWorkoutView({
   dayIndex,
   draft,
   history,
+  exerciseNotes,
   unit,
   deloadWeek,
   onBack,
   onSwitchDay,
   onToggleUnit,
+  onToggleWorkoutTimer,
+  onResetWorkoutTimer,
   onUpdateSet,
+  onFillWeightDown,
   onToggleCompleteSet,
   onAddSet,
   onRemoveLastSet,
+  onUpdateExerciseNote,
   onOpenFormModal,
+  onOpenPlateCalc,
   onStartManualRest,
   onFinishWorkout,
   onResetDraft,
 }: ActiveWorkoutViewProps) {
   const day = getDayByIndex(dayIndex);
-  const [elapsedSeconds, setElapsedSeconds] = useState(() =>
-    Math.max(0, Math.floor((Date.now() - draft.startedAt) / 1000))
-  );
+  const [stopMenuOpen, setStopMenuOpen] = useState(false);
+  const [openNoteIds, setOpenNoteIds] = useState<Record<string, boolean>>({});
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => getDraftElapsedSeconds(draft));
 
   useEffect(() => {
-    setElapsedSeconds(Math.max(0, Math.floor((Date.now() - draft.startedAt) / 1000)));
+    setElapsedSeconds(getDraftElapsedSeconds(draft));
+    if (!draft.timerRunning) return;
     const interval = window.setInterval(() => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - draft.startedAt) / 1000)));
-    }, 1000);
+      setElapsedSeconds(getDraftElapsedSeconds(draft));
+    }, 500);
     return () => window.clearInterval(interval);
-  }, [draft.startedAt]);
+  }, [draft]);
 
   const totalSets = draft.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const completedSets = draft.exercises.reduce(
@@ -151,32 +173,64 @@ export function ActiveWorkoutView({
   return (
     <div className="space-y-4 pb-28">
       {/* Sticky Active Session Header (iPhone 13 notch safe-area aware) */}
-      <div className="sticky top-0 z-30 -mx-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-[#0B0E12]/92 backdrop-blur-md border-b border-slate-800/80">
+      <div className="sticky top-0 z-30 -mx-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-[#0B0E12]/94 backdrop-blur-md border-b border-slate-800/80">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               id="back-to-dashboard-btn"
               type="button"
               onClick={onBack}
-              className="w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
               aria-label="Back to weekly dashboard"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4.5 h-4.5" />
             </button>
             <div className="min-w-0">
               <h1 className="text-[15px] sm:text-base font-extrabold text-white leading-tight truncate">
                 Day {day.dayIndex}: {day.title}
               </h1>
-              <div className="flex items-center gap-2 mt-1">
-                <span
-                  id="session-elapsed-timer"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[11px] font-bold font-mono-num shrink-0"
+              <div className="flex items-center gap-1.5 mt-1">
+                {/* Interactive Workout Timer + Pause/Play + Stop */}
+                <button
+                  id="workout-timer-toggle-btn"
+                  type="button"
+                  onClick={onToggleWorkoutTimer}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num shrink-0 border transition-colors cursor-pointer ${
+                    draft.timerRunning
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                      : elapsedSeconds > 0
+                        ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                        : 'bg-slate-800/90 border-slate-700 text-slate-300'
+                  }`}
+                  title={draft.timerRunning ? 'Pause workout timer' : 'Start workout timer'}
                 >
-                  <Clock className="w-3 h-3" />
-                  {formatDuration(elapsedSeconds)}
-                </span>
+                  {draft.timerRunning ? (
+                    <Pause className="w-3 h-3" />
+                  ) : (
+                    <Play className="w-3 h-3 fill-current" />
+                  )}
+                  <span id="session-elapsed-timer">{formatDuration(elapsedSeconds)}</span>
+                </button>
+
+                {(draft.timerRunning || elapsedSeconds > 0 || completedSets > 0) && (
+                  <button
+                    id="workout-stop-btn"
+                    type="button"
+                    onClick={() => setStopMenuOpen((v) => !v)}
+                    className={`w-6 h-6 rounded-md flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
+                      stopMenuOpen
+                        ? 'bg-rose-500/25 border-rose-500/50 text-rose-300'
+                        : 'bg-slate-800/90 hover:bg-rose-500/20 border-slate-700 text-slate-300 hover:text-rose-300'
+                    }`}
+                    aria-label="Stop or reset workout"
+                    title="Stop or reset workout"
+                  >
+                    <Square className="w-2.5 h-2.5 fill-current" />
+                  </button>
+                )}
+
                 <span className="text-[11px] text-slate-400 font-mono-num truncate">
-                  {completedSets}/{totalSets} sets ({progressPct}%)
+                  {completedSets}/{totalSets} ({progressPct}%)
                 </span>
               </div>
             </div>
@@ -184,10 +238,20 @@ export function ActiveWorkoutView({
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
+              id="open-plate-calc-btn"
+              type="button"
+              onClick={onOpenPlateCalc}
+              className="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-cyan-300 flex items-center justify-center cursor-pointer"
+              aria-label="Barbell plate calculator"
+              title="Barbell Plate Calculator"
+            >
+              <Calculator className="w-4 h-4" />
+            </button>
+            <button
               id="unit-toggle-btn"
               type="button"
               onClick={onToggleUnit}
-              className="min-h-[38px] px-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-extrabold font-mono-num uppercase text-cyan-300 cursor-pointer"
+              className="min-h-[36px] px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-extrabold font-mono-num uppercase text-cyan-300 cursor-pointer"
               title="Toggle kg / lb"
             >
               {unit}
@@ -197,17 +261,63 @@ export function ActiveWorkoutView({
               type="button"
               onClick={onFinishWorkout}
               disabled={completedSets === 0}
-              className={`min-h-[38px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer ${
                 completedSets > 0
                   ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-950/40'
                   : 'bg-slate-800 text-slate-500 cursor-not-allowed'
               }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
               Finish
             </button>
           </div>
         </div>
+
+        {/* Stop / Reset Workout Action Strip */}
+        {stopMenuOpen && (
+          <div
+            id="workout-stop-menu"
+            className="mt-2.5 rounded-xl bg-[#141A24] border border-rose-500/30 p-2.5 flex flex-wrap items-center justify-between gap-2"
+          >
+            <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-rose-400" />
+              Workout Controls
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                id="reset-timer-btn"
+                type="button"
+                onClick={() => {
+                  onResetWorkoutTimer();
+                  setStopMenuOpen(false);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset 0:00
+              </button>
+              <button
+                id="stop-discard-workout-btn"
+                type="button"
+                onClick={() => {
+                  setStopMenuOpen(false);
+                  onResetDraft();
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-[11px] font-extrabold text-white inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Square className="w-2.5 h-2.5 fill-current" />
+                Stop Workout
+              </button>
+              <button
+                type="button"
+                onClick={() => setStopMenuOpen(false)}
+                className="px-2 py-1.5 rounded-lg bg-slate-900 text-[11px] font-semibold text-slate-400 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Session Progress Bar */}
         <div className="h-1.5 w-full rounded-full bg-slate-800/90 mt-2.5 overflow-hidden">
@@ -226,7 +336,10 @@ export function ActiveWorkoutView({
                 key={td.dayIndex}
                 id={`workout-day-tab-${td.dayIndex}`}
                 type="button"
-                onClick={() => onSwitchDay(td.dayIndex)}
+                onClick={() => {
+                  setStopMenuOpen(false);
+                  onSwitchDay(td.dayIndex);
+                }}
                 className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                   active
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
@@ -266,6 +379,9 @@ export function ActiveWorkoutView({
           const progression = checkDoubleProgression(history, activeExId, slot.repMax);
           const sets = loggedEx?.sets ?? [];
           const exCompletedCount = sets.filter((s) => s.completed).length;
+          const savedNote = exerciseNotes[activeExId] ?? '';
+          const noteVisible = Boolean(openNoteIds[slot.slotId] || savedNote.trim().length > 0);
+          const firstSetHasWeight = sets.length > 1 && sets[0]?.weightKg !== null && sets[0].weightKg > 0;
 
           return (
             <article
@@ -308,17 +424,37 @@ export function ActiveWorkoutView({
                         {exDef.name}
                       </h2>
                     </div>
-                    {slot.altExerciseId && (
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => onOpenFormModal(slot, activeExId)}
-                        className="shrink-0 px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                        title="Swap exercise or view form"
+                        onClick={() =>
+                          setOpenNoteIds((prev) => ({
+                            ...prev,
+                            [slot.slotId]: !noteVisible,
+                          }))
+                        }
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                          savedNote.trim()
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                            : 'bg-slate-800/80 hover:bg-slate-700 text-slate-400'
+                        }`}
+                        aria-label={`Toggle note for ${exDef.name}`}
+                        title="Exercise setup note"
                       >
-                        <ArrowLeftRight className="w-3 h-3" />
-                        Swap
+                        <StickyNote className="w-3.5 h-3.5" />
                       </button>
-                    )}
+                      {slot.altExerciseId && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenFormModal(slot, activeExId)}
+                          className="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                          title="Swap exercise or view form"
+                        >
+                          <ArrowLeftRight className="w-3 h-3" />
+                          Swap
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Prescription Pills */}
@@ -363,11 +499,25 @@ export function ActiveWorkoutView({
               )}
 
               {/* Concise Form Cue */}
-              <div className="mx-4 mb-3 rounded-xl bg-[#0D1219] border border-slate-800/80 px-3 py-2 flex items-start justify-between gap-2">
+              <div className="mx-4 mb-3 rounded-xl bg-[#0D1219] border border-slate-800/80 px-3 py-2">
                 <p className="text-xs text-slate-300 leading-relaxed">{displayCue}</p>
               </div>
 
-              {/* Set-by-Set Logger Table (fits 360px+ screens cleanly with zero right clipping) */}
+              {/* Persistent Per-Exercise Setup Note */}
+              {noteVisible && (
+                <div className="mx-4 mb-3">
+                  <input
+                    type="text"
+                    enterKeyHint="done"
+                    value={savedNote}
+                    placeholder="Personal note (e.g. bench height, grip width, shoe/wedge)..."
+                    onChange={(e) => onUpdateExerciseNote(activeExId, e.target.value)}
+                    className="w-full min-h-[38px] px-3 rounded-xl bg-amber-500/8 border border-amber-500/25 focus:border-amber-400 focus:outline-none text-xs text-amber-100 placeholder:text-slate-500"
+                  />
+                </div>
+              )}
+
+              {/* Set-by-Set Logger Table */}
               <div className="px-2.5 sm:px-3 pb-3">
                 <div className="grid grid-cols-[28px_minmax(52px,0.95fr)_minmax(58px,1fr)_minmax(48px,0.8fr)_minmax(42px,0.65fr)_42px] gap-1 sm:gap-1.5 px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   <span className="text-center">Set</span>
@@ -381,12 +531,12 @@ export function ActiveWorkoutView({
                 <div className="space-y-1.5">
                   {sets.map((setItem, sIdx) => {
                     const prevSet = prevData?.logged.sets[sIdx];
-                    const prevText =
-                      prevSet && prevSet.completed && prevSet.reps !== null
-                        ? prevSet.weightKg && prevSet.weightKg > 0
-                          ? `${kgToDisplay(prevSet.weightKg, unit)}${unit}×${prevSet.reps}`
-                          : `BW×${prevSet.reps}`
-                        : '—';
+                    const hasPrev = Boolean(prevSet && prevSet.completed && prevSet.reps !== null);
+                    const prevText = hasPrev
+                      ? prevSet!.weightKg && prevSet!.weightKg > 0
+                        ? `${kgToDisplay(prevSet!.weightKg, unit)}${unit}×${prevSet!.reps}`
+                        : `BW×${prevSet!.reps}`
+                      : '—';
 
                     const deloadHint =
                       draft.deloadActive && prevSet?.weightKg && prevSet.weightKg > 0
@@ -421,16 +571,34 @@ export function ActiveWorkoutView({
                             </span>
                           </div>
 
-                          {/* Previous */}
+                          {/* Previous (tap to 1-click copy previous weight & reps!) */}
                           <div className="min-w-0">
-                            <p className="text-[11px] font-mono-num text-slate-400 truncate">
-                              {prevText}
-                            </p>
-                            {deloadHint && (
-                              <p className="text-[10px] font-mono-num text-amber-400">
-                                -15%: {deloadHint}
-                                {unit}
-                              </p>
+                            {hasPrev ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateSet(slot.slotId, sIdx, {
+                                    weightKg: draft.deloadActive && prevSet!.weightKg
+                                      ? getDeloadWeightKg(prevSet!.weightKg)
+                                      : prevSet!.weightKg,
+                                    reps: prevSet!.reps,
+                                  })
+                                }
+                                className="text-left w-full rounded-md px-1 py-0.5 hover:bg-slate-800/80 active:bg-slate-700/80 transition-colors cursor-pointer"
+                                title="Tap to copy previous weight & reps"
+                              >
+                                <p className="text-[11px] font-mono-num text-cyan-300/90 truncate underline decoration-dotted underline-offset-2">
+                                  {prevText}
+                                </p>
+                                {deloadHint && (
+                                  <p className="text-[10px] font-mono-num text-amber-400">
+                                    -15%: {deloadHint}
+                                    {unit}
+                                  </p>
+                                )}
+                              </button>
+                            ) : (
+                              <p className="text-[11px] font-mono-num text-slate-500 px-1">—</p>
                             )}
                           </div>
 
@@ -450,6 +618,7 @@ export function ActiveWorkoutView({
                             id={`reps-${slot.slotId}-${sIdx}`}
                             type="number"
                             inputMode="numeric"
+                            enterKeyHint="done"
                             min="0"
                             value={setItem.reps ?? ''}
                             placeholder={String(slot.repMin)}
@@ -466,6 +635,7 @@ export function ActiveWorkoutView({
                           <input
                             id={`rir-${slot.slotId}-${sIdx}`}
                             type="text"
+                            enterKeyHint="done"
                             value={setItem.rir}
                             placeholder={slot.rir}
                             onChange={(e) =>
@@ -511,16 +681,29 @@ export function ActiveWorkoutView({
                   })}
                 </div>
 
-                {/* Add / Remove Set Row */}
-                <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-800/70 px-1">
-                  <button
-                    type="button"
-                    onClick={() => onAddSet(slot.slotId, slot.rir)}
-                    className="text-xs font-semibold text-slate-400 hover:text-emerald-300 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Set
-                  </button>
+                {/* Add / Fill Weight / Remove Set Row */}
+                <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-800/70 px-1">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onAddSet(slot.slotId, slot.rir)}
+                      className="text-xs font-semibold text-slate-400 hover:text-emerald-300 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Set
+                    </button>
+                    {firstSetHasWeight && (
+                      <button
+                        type="button"
+                        onClick={() => onFillWeightDown(slot.slotId)}
+                        className="text-xs font-semibold text-cyan-400/90 hover:text-cyan-300 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer"
+                        title="Copy Set 1 weight to remaining sets"
+                      >
+                        <ArrowDownToLine className="w-3.5 h-3.5" />
+                        Copy S1
+                      </button>
+                    )}
+                  </div>
                   {sets.length > 1 && (
                     <button
                       type="button"
@@ -528,7 +711,7 @@ export function ActiveWorkoutView({
                       className="text-xs font-semibold text-slate-500 hover:text-rose-400 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-slate-800/60 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      Remove Set
+                      Remove
                     </button>
                   )}
                 </div>
@@ -548,9 +731,9 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={onResetDraft}
-            className="text-slate-500 hover:text-rose-400 font-semibold cursor-pointer"
+            className="text-rose-400/90 hover:text-rose-300 font-semibold cursor-pointer"
           >
-            Discard Draft
+            Stop &amp; Discard
           </button>
         </div>
 

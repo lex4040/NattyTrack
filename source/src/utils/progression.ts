@@ -143,6 +143,17 @@ export function checkDoubleProgression(
   return { ready: false, lastWeightKg: null, suggestedNextKg: null };
 }
 
+export function getDraftElapsedSeconds(
+  draft: ActiveWorkoutDraft,
+  now = Date.now()
+): number {
+  const base = typeof draft.accumulatedSeconds === 'number' ? draft.accumulatedSeconds : 0;
+  if (draft.timerRunning && draft.lastResumedAt) {
+    return base + Math.max(0, Math.floor((now - draft.lastResumedAt) / 1000));
+  }
+  return base;
+}
+
 export function buildInitialDraft(
   dayIndex: number,
   deloadActive: boolean,
@@ -181,6 +192,9 @@ export function buildInitialDraft(
   return {
     dayIndex,
     startedAt: Date.now(),
+    accumulatedSeconds: 0,
+    timerRunning: false,
+    lastResumedAt: null,
     deloadActive,
     exercises,
   };
@@ -192,7 +206,8 @@ export function finalizeWorkoutSession(
 ): SessionSummaryData {
   const day = getDayByIndex(draft.dayIndex);
   const completedAt = Date.now();
-  const durationSeconds = Math.max(60, Math.round((completedAt - draft.startedAt) / 1000));
+  const elapsed = getDraftElapsedSeconds(draft, completedAt);
+  const durationSeconds = Math.max(30, elapsed);
 
   let totalVolumeKg = 0;
   let completedSets = 0;

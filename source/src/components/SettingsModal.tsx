@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { AppSettings } from '../types/workout';
-import { playRestTimerChime } from '../utils/audio';
+import { playRestTimerChime, unlockAudio } from '../utils/audio';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -163,7 +163,10 @@ export function SettingsModal({
             <button
               id="test-chime-btn"
               type="button"
-              onClick={() => playRestTimerChime()}
+              onClick={() => {
+                unlockAudio();
+                playRestTimerChime();
+              }}
               className="w-full min-h-[38px] rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5" />

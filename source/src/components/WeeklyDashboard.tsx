@@ -8,8 +8,10 @@ import {
   Footprints,
   Play,
   ShieldCheck,
+  Trash2,
   Zap,
 } from 'lucide-react';
+import { useState } from 'react';
 import { getCurrentWeekDateISOs, getTodayDayIndex, WORKOUT_DAYS } from '../data/program';
 import type { ActiveWorkoutDraft, CompletedSession, RecoveryDayLog, WeightUnit } from '../types/workout';
 import { formatVolume, getEffectiveSetCount } from '../utils/progression';
@@ -22,6 +24,7 @@ interface WeeklyDashboardProps {
   unit: WeightUnit;
   onToggleDeload: () => void;
   onSelectDay: (dayIndex: number) => void;
+  onDeleteSession: (sessionId: string) => void;
 }
 
 export function WeeklyDashboard({
@@ -32,19 +35,24 @@ export function WeeklyDashboard({
   unit,
   onToggleDeload,
   onSelectDay,
+  onDeleteSession,
 }: WeeklyDashboardProps) {
+  const [confirmDeleteDay, setConfirmDeleteDay] = useState<number | null>(null);
   const todayIndex = getTodayDayIndex();
   const weekISOs = getCurrentWeekDateISOs();
   const weekSet = new Set(weekISOs);
 
-  // Completed training days in the current Mon-Sun week
-  const completedWorkoutDaysThisWeek = new Set<number>();
+  // Track latest completed session per training day in current Mon-Sun week
+  const latestSessionByDayThisWeek = new Map<number, CompletedSession>();
   let weeklyVolumeKg = 0;
   let weeklySets = 0;
 
-  for (const s of history) {
+  const sortedHistory = [...history].sort((a, b) => b.completedAt - a.completedAt);
+  for (const s of sortedHistory) {
     if (weekSet.has(s.dateISO)) {
-      completedWorkoutDaysThisWeek.add(s.dayIndex);
+      if (!latestSessionByDayThisWeek.has(s.dayIndex)) {
+        latestSessionByDayThisWeek.set(s.dayIndex, s);
+      }
       weeklyVolumeKg += s.totalVolumeKg;
       weeklySets += s.completedSets;
     }
@@ -61,14 +69,14 @@ export function WeeklyDashboard({
   }
 
   const todayDay = WORKOUT_DAYS.find((d) => d.dayIndex === todayIndex) ?? WORKOUT_DAYS[0];
+  const todayDraft = activeDrafts[todayDay.dayIndex];
   const todayHasDraft = Boolean(
-    activeDrafts[todayDay.dayIndex]?.exercises.some((ex) =>
-      ex.sets.some((s) => s.completed)
-    )
+    todayDraft?.timerRunning ||
+      todayDraft?.exercises.some((ex) => ex.sets.some((s) => s.completed))
   );
   const todayDone =
     todayDay.type === 'workout'
-      ? completedWorkoutDaysThisWeek.has(todayDay.dayIndex)
+      ? latestSessionByDayThisWeek.has(todayDay.dayIndex)
       : completedRecoveryDaysThisWeek.has(todayDay.dayIndex);
 
   const todayTotalSets = todayDay.exercises.reduce(
@@ -86,7 +94,7 @@ export function WeeklyDashboard({
             Week Split
           </div>
           <p className="text-xl font-extrabold font-mono-num text-white mt-1">
-            {completedWorkoutDaysThisWeek.size}
+            {latestSessionByDayThisWeek.size}
             <span className="text-slate-500 text-sm font-semibold"> / 5</span>
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Workouts done</p>
@@ -245,97 +253,163 @@ export function WeeklyDashboard({
         <div className="space-y-2.5">
           {WORKOUT_DAYS.map((day) => {
             const isToday = day.dayIndex === todayIndex;
+            const completedSession =
+              day.type === 'workout'
+                ? latestSessionByDayThisWeek.get(day.dayIndex) ?? null
+                : null;
             const isCompleted =
               day.type === 'workout'
-                ? completedWorkoutDaysThisWeek.has(day.dayIndex)
+                ? Boolean(completedSession)
                 : completedRecoveryDaysThisWeek.has(day.dayIndex);
+            const draft = activeDrafts[day.dayIndex];
             const hasDraft = Boolean(
-              activeDrafts[day.dayIndex]?.exercises.some((ex) =>
-                ex.sets.some((s) => s.completed)
-              )
+              draft?.timerRunning ||
+                draft?.exercises.some((ex) => ex.sets.some((s) => s.completed))
             );
             const effectiveSets = day.exercises.reduce(
               (sum, sl) => sum + getEffectiveSetCount(sl.sets, deloadWeek),
               0
             );
+            const confirmingDelete = confirmDeleteDay === day.dayIndex && Boolean(completedSession);
 
             return (
-              <button
+              <div
                 key={day.dayIndex}
-                id={`day-card-${day.dayIndex}`}
-                type="button"
-                onClick={() => onSelectDay(day.dayIndex)}
-                className={`w-full text-left rounded-2xl p-4 transition-all cursor-pointer flex items-center gap-3.5 ${
+                className={`rounded-2xl transition-all overflow-hidden ${
                   isToday
                     ? 'bg-[#16202A] border border-emerald-500/40 shadow-md shadow-emerald-950/30'
-                    : 'surface-card hover:bg-[#19212D]'
+                    : 'surface-card'
                 }`}
               >
-                {/* Day Pill & Completion Check */}
-                <div
-                  className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 font-mono-num border ${
-                    isCompleted
-                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                      : isToday
-                        ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
-                        : day.type === 'rest'
-                          ? 'bg-slate-900/90 border-slate-800 text-slate-400'
-                          : 'bg-slate-800/70 border-slate-700/70 text-slate-200'
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="w-5 h-5 stroke-[2.8]" />
-                  ) : (
-                    <>
-                      <span className="text-[10px] font-bold uppercase leading-none opacity-80">
-                        {day.shortDay}
-                      </span>
-                      <span className="text-sm font-extrabold leading-tight mt-0.5">
-                        D{day.dayIndex}
-                      </span>
-                    </>
+                <div className="p-4 flex items-center gap-3">
+                  <button
+                    id={`day-card-${day.dayIndex}`}
+                    type="button"
+                    onClick={() => onSelectDay(day.dayIndex)}
+                    className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    {/* Day Pill & Completion Check */}
+                    <div
+                      className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 font-mono-num border ${
+                        isCompleted
+                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                          : isToday
+                            ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+                            : day.type === 'rest'
+                              ? 'bg-slate-900/90 border-slate-800 text-slate-400'
+                              : 'bg-slate-800/70 border-slate-700/70 text-slate-200'
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className="w-5 h-5 stroke-[2.8]" />
+                      ) : (
+                        <>
+                          <span className="text-[10px] font-bold uppercase leading-none opacity-80">
+                            {day.shortDay}
+                          </span>
+                          <span className="text-sm font-extrabold leading-tight mt-0.5">
+                            D{day.dayIndex}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Day Info */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[15px] font-bold text-white">
+                          {day.shortDay} · {day.title}
+                        </span>
+                        {isToday && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400">
+                            Today
+                          </span>
+                        )}
+                        {hasDraft && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300">
+                            <Zap className="w-2.5 h-2.5" /> In Progress
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 truncate mt-0.5">{day.subtitle}</p>
+                      <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
+                        {day.type === 'workout' ? (
+                          <>
+                            <span className="font-mono-num text-slate-300">
+                              {day.exercises.length} exercises · {effectiveSets} sets
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-slate-500" />~{day.estimatedMinutes}m
+                            </span>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-cyan-300/90">
+                            <Footprints className="w-3 h-3" />
+                            8k–10k steps · Recovery & Protein
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {completedSession && (
+                    <button
+                      id={`dashboard-delete-day-${day.dayIndex}`}
+                      type="button"
+                      onClick={() =>
+                        setConfirmDeleteDay(confirmingDelete ? null : day.dayIndex)
+                      }
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                        confirmingDelete
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          : 'bg-slate-800/80 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400'
+                      }`}
+                      aria-label={`Delete finished ${day.title} workout`}
+                      title="Delete finished workout"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectDay(day.dayIndex)}
+                    className="text-slate-500 hover:text-slate-300 p-1 cursor-pointer shrink-0"
+                    aria-label={`Open ${day.title}`}
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
                 </div>
 
-                {/* Day Info */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[15px] font-bold text-white">
-                      {day.shortDay} · {day.title}
+                {confirmingDelete && completedSession && (
+                  <div className="mx-4 mb-3 rounded-xl bg-rose-500/12 border border-rose-500/30 px-3 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-rose-200">
+                      Delete finished {day.shortDay} workout ({completedSession.completedSets}{' '}
+                      {completedSession.completedSets === 1 ? 'set' : 'sets'})?
                     </span>
-                    {isToday && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400">
-                        Today
-                      </span>
-                    )}
-                    {hasDraft && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300">
-                        <Zap className="w-2.5 h-2.5" /> In Progress
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteDay(null)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-200 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        id={`confirm-dashboard-delete-${day.dayIndex}`}
+                        type="button"
+                        onClick={() => {
+                          onDeleteSession(completedSession.id);
+                          setConfirmDeleteDay(null);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-xs font-extrabold text-white cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-400 truncate mt-0.5">{day.subtitle}</p>
-                  <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
-                    {day.type === 'workout' ? (
-                      <>
-                        <span className="font-mono-num text-slate-300">
-                          {day.exercises.length} exercises · {effectiveSets} sets
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-slate-500" />~{day.estimatedMinutes}m
-                        </span>
-                      </>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-cyan-300/90">
-                        <Footprints className="w-3 h-3" />
-                        8k–10k steps · Recovery & Protein
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <ChevronRight className="w-5 h-5 text-slate-500 shrink-0" />
-              </button>
+                )}
+              </div>
             );
           })}
         </div>

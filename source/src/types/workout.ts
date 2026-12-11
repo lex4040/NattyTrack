@@ -82,7 +82,10 @@ export interface LoggedExercise {
 
 export interface ActiveWorkoutDraft {
   dayIndex: number;
-  startedAt: number; // epoch ms
+  startedAt: number; // epoch ms (initial creation)
+  accumulatedSeconds: number; // elapsed seconds accrued before current running span
+  timerRunning: boolean;
+  lastResumedAt: number | null; // epoch ms when timer was last started/resumed
   deloadActive: boolean;
   exercises: LoggedExercise[];
 }
@@ -125,6 +128,7 @@ export interface NattyTrackState {
   version: number;
   settings: AppSettings;
   exerciseSwaps: Record<string, string>; // slotId -> swapped exerciseId
+  exerciseNotes: Record<string, string>; // exerciseId -> persistent setup note
   history: CompletedSession[];
   activeDrafts: Record<number, ActiveWorkoutDraft>; // dayIndex -> in-progress workout draft
   recoveryLogs: Record<string, RecoveryDayLog>; // `${dateISO}_day${dayIndex}` -> log
