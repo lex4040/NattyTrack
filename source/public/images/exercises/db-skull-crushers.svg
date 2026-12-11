@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160" role="img" aria-label="DB Skull Crushers form diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#06B6D4"/>
+    </marker>
+    <marker id="arrow-em" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10B981"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="240" height="160" rx="12" fill="#0F141C"/>
+  <line x1="16" y1="142" x2="224" y2="142" stroke="#253041" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="62" y="102" width="106" height="8" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1.8"/>
+  <line x1="74" y1="110" x2="74" y2="142" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="156" y1="110" x2="156" y2="142" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Legs -->
+      <path d="M 154 98 L 182 104 L 186 140" fill="none" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Torso & head -->
+      <path d="M 90 96 L 154 98" fill="none" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="74" cy="93" r="8" fill="#0F141C" stroke="#F1F5F9" stroke-width="2.5"/>
+      <!-- Vertical reference line -->
+      <line x1="96" y1="96" x2="96" y2="38" stroke="#334155" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <!-- Upper arm angled slightly back past vertical -->
+      <path d="M 96 96 L 84 62 L 64 78" fill="none" stroke="#E2E8F0" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Triceps highlight along back of upper arm -->
+      <ellipse cx="86" cy="79" rx="5.5" ry="13" transform="rotate(-18 86 79)" fill="rgba(16,185,129,0.34)" stroke="#10B981" stroke-width="1.8"/>
+      <g transform="translate(60,81) rotate(40)">
+    <line x1="-10" y1="0" x2="10" y2="0" stroke="#F8FAFC" stroke-width="2"/>
+    <rect x="-13" y="-5" width="4.5" height="10" rx="1.5" fill="#334155" stroke="#F8FAFC" stroke-width="1.5"/>
+    <rect x="8.5" y="-5" width="4.5" height="10" rx="1.5" fill="#334155" stroke="#F8FAFC" stroke-width="1.5"/>
+  </g>
+      <!-- Ghost extended top position -->
+      <line x1="84" y1="62" x2="74" y2="32" stroke="#06B6D4" stroke-width="2" stroke-dasharray="3 3" opacity="0.45"/>
+      <g transform="translate(73,30) rotate(-15)" opacity="0.4" stroke-dasharray="2.5 2">
+    <line x1="-10" y1="0" x2="10" y2="0" stroke="#06B6D4" stroke-width="2"/>
+    <rect x="-13" y="-5" width="4.5" height="10" rx="1.5" fill="none" stroke="#06B6D4" stroke-width="1.5"/>
+    <rect x="8.5" y="-5" width="4.5" height="10" rx="1.5" fill="none" stroke="#06B6D4" stroke-width="1.5"/>
+  </g>
+      <path d="M 52 72 A 34 34 0 0 1 64 34" fill="none" stroke="#06B6D4" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+      <circle cx="96" cy="96" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/><circle cx="84" cy="62" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/><circle cx="154" cy="98" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/>
+      <text x="104" y="48" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#F59E0B">ARMS ANGLED</text>
+      <text x="104" y="59" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#F59E0B">BACK ~15°</text>
+      <text x="18" y="24" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#10B981">CONSTANT TENSION</text>
+</svg>
