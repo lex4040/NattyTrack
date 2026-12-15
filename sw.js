@@ -1,16 +1,20 @@
 /* ==========================================================================
-   NatWork Offline Service Worker (v11)
+   ICXK Offline Service Worker (v12)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'natwork-offline-v11';
+const CACHE_NAME = 'icxk-offline-v12';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './assets/index-BJ6wrFr5.css',
-  './assets/index-Dhreaowf.js',
+  './assets/index-COUOQQS6.css',
+  './assets/index-Cmva5Ydv.js',
+  './assets/uncial-antiqua-latin-400-normal-DPalS0aZ.woff2',
+  './assets/uncial-antiqua-latin-400-normal-WePRk9CT.woff',
+  './assets/uncial-antiqua-latin-ext-400-normal-o5sM_o2v.woff',
+  './assets/uncial-antiqua-latin-ext-400-normal-x8F_Eg6T.woff2',
   './manifest.json',
   './manifest.webmanifest',
   './favicon-32.png',
