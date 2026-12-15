@@ -1,16 +1,16 @@
 /* ==========================================================================
-   NattyTrack Offline Service Worker (v1)
+   NatWork Offline Service Worker (v9)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'nattytrack-offline-v8';
+const CACHE_NAME = 'natwork-offline-v9';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './assets/index-BJ6wrFr5.css',
-  './assets/index-BT0RloEg.js',
+  './assets/index-Dhreaowf.js',
   './manifest.json',
   './manifest.webmanifest',
   './favicon-32.png',

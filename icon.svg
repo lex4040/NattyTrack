@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NattyTrack Chi-Rho icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NatWork Chi-Rho icon">
   <rect width="128" height="128" rx="28" fill="#F7F2E7"/>
-  <g transform="translate(-2.2, 0)" fill="#101214">
-    <!-- Rho vertical stem -->
-    <rect x="59.4" y="18" width="9.2" height="92"/>
+  <g transform="translate(-2.4, 0)" fill="#0E1012">
+    <!-- Rho bold vertical stem -->
+    <rect x="57.2" y="16" width="13.6" height="96"/>
     <!-- Rho top-left & bottom classical serifs -->
-    <polygon points="53.5,18 68.6,18 68.6,23 59.4,23"/>
-    <polygon points="53.5,110 74.5,110 71.1,105 56.9,105"/>
-    <!-- Rho bowl -->
-    <path fill-rule="evenodd" d="M 64 18 H 68.5 A 20.5 18.5 0 0 1 68.5 55 H 64 Z M 68.6 26.2 A 11.5 10.3 0 0 1 68.6 46.8 Z"/>
-    <!-- Chi horizontal-clipped arms -->
-    <polygon points="26.3,46 37.7,46 101.7,94 90.3,94"/>
-    <polygon points="90.3,46 101.7,46 37.7,94 26.3,94"/>
+    <polygon points="50.8,16 70.8,16 70.8,22.4 57.2,22.4"/>
+    <polygon points="50.75,112 77.25,112 73.5,105.6 54.5,105.6"/>
+    <!-- Rho bold bowl -->
+    <path fill-rule="evenodd" d="M 64 16 H 68.2 A 23 21 0 0 1 68.2 58 H 64 Z M 70.8 27.4 A 10.8 9.6 0 0 1 70.8 46.6 Z"/>
+    <!-- Chi bold horizontal-clipped arms -->
+    <polygon points="21.6,46.5 38.4,46.5 106.4,96.5 89.6,96.5"/>
+    <polygon points="89.6,46.5 106.4,46.5 38.4,96.5 21.6,96.5"/>
     <!-- Chi seamless flared serifs -->
-    <polygon points="22.75,46 41.25,46 38.3,50.4 25.7,50.4"/>
-    <polygon points="86.75,46 105.25,46 102.3,50.4 89.7,50.4"/>
-    <polygon points="22.75,94 41.25,94 38.3,89.6 25.7,89.6"/>
-    <polygon points="86.75,94 105.25,94 102.3,89.6 89.7,89.6"/>
+    <polygon points="18.25,46.5 41.75,46.5 38.46,52.3 21.54,52.3"/>
+    <polygon points="86.25,46.5 109.75,46.5 106.46,52.3 89.54,52.3"/>
+    <polygon points="18.25,96.5 41.75,96.5 38.46,90.7 21.54,90.7"/>
+    <polygon points="86.25,96.5 109.75,96.5 106.46,90.7 89.54,90.7"/>
   </g>
 </svg>
