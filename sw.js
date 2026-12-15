@@ -1,10 +1,10 @@
 /* ==========================================================================
-   NatWork Offline Service Worker (v10)
+   NatWork Offline Service Worker (v11)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'natwork-offline-v10';
+const CACHE_NAME = 'natwork-offline-v11';
 
 const CORE_ASSETS = [
   './',
