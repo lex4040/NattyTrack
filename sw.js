@@ -1,16 +1,16 @@
 /* ==========================================================================
-   ICXNK Offline Service Worker (v15)
+   ICXNK Offline Service Worker (v16)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'icxnk-offline-v15';
+const CACHE_NAME = 'icxnk-offline-v16';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './assets/index-CTuwvr8t.css',
-  './assets/index-DQ2cLa2b.js',
+  './assets/index-DeSheIQg.js',
+  './assets/index-G3rtVYiV.css',
   './assets/uncial-antiqua-latin-400-normal-DPalS0aZ.woff2',
   './assets/uncial-antiqua-latin-400-normal-WePRk9CT.woff',
   './assets/uncial-antiqua-latin-ext-400-normal-o5sM_o2v.woff',
@@ -40,6 +40,8 @@ const CORE_ASSETS = [
   './images/exercises/db-leg-curl-on-bench.svg',
   './images/exercises/bulgarian-split-squat.svg',
   './images/exercises/barbell-rdl.svg',
+  './images/exercises/barbell-squat.svg',
+  './images/exercises/barbell-deadlift.svg',
   './images/exercises/heel-elevated-goblet-squat.svg',
   './images/exercises/heel-elevated-db-squat.svg',
   './images/exercises/reverse-nordic-curl.svg',

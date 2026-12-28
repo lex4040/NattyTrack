@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160" role="img" aria-label="Barbell Deadlift form diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#06B6D4"/>
+    </marker>
+    <marker id="arrow-em" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10B981"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="240" height="160" rx="12" fill="#0F141C"/>
+  <line x1="16" y1="142" x2="224" y2="142" stroke="#253041" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Far leg -->
+  <path d="M 78 86 L 112 104 L 116 140" fill="none" stroke="#64748B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Near leg (nearly vertical shin against bar) -->
+  <path d="M 78 86 L 118 104 L 122 140" fill="none" stroke="#E2E8F0" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Hamstring & Glute highlights -->
+  <ellipse cx="96" cy="99" rx="16" ry="5.5" transform="rotate(24 96 99)" fill="rgba(16,185,129,0.34)" stroke="#10B981" stroke-width="1.8"/>
+  <ellipse cx="77" cy="85" rx="8.5" ry="6.5" fill="rgba(16,185,129,0.3)" stroke="#10B981" stroke-width="1.6"/>
+  <!-- Neutral hinged torso (~40 deg) -->
+  <path d="M 78 86 L 130 58" fill="none" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Head neutral with spine -->
+  <circle cx="144" cy="51" r="8" fill="#0F141C" stroke="#F1F5F9" stroke-width="2.5"/>
+  <!-- Straight vertical arms gripping barbell -->
+  <path d="M 128 60 L 128 122" fill="none" stroke="#E2E8F0" stroke-width="3.8" stroke-linecap="round"/>
+  <!-- Barbell plate resting on floor tight against shins -->
+  <circle cx="128" cy="126" r="16" fill="#1E293B" stroke="#F8FAFC" stroke-width="2"/>
+  <circle cx="128" cy="126" r="3.5" fill="#F8FAFC"/>
+  <!-- Straight vertical pull arrow -->
+  <path d="M 164 126 L 164 72" fill="none" stroke="#06B6D4" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <!-- Joint dots -->
+  <circle cx="78" cy="86" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/>
+  <circle cx="118" cy="104" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/>
+  <circle cx="128" cy="60" r="2.2" fill="#0F141C" stroke="#94A3B8" stroke-width="1.3"/>
+  <!-- Labels -->
+  <text x="16" y="24" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#10B981">NEUTRAL SPINE · LATS TIGHT</text>
+  <text x="172" y="96" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#06B6D4">DRIVE</text>
+  <text x="172" y="108" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" letter-spacing="0.4" fill="#06B6D4">FLOOR</text>
+  <text x="16" y="135" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700" letter-spacing="0.3" fill="#94A3B8">BAR ON SHINS</text>
+</svg>

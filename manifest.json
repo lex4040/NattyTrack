@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ICXNK",
   "short_name": "ICXNK",
-  "description": "Offline-first 5-day home hypertrophy tracker with 38 minimalist form diagrams, double progression alerts, and auto-starting rest timer.",
+  "description": "Offline-first 5-day home hypertrophy tracker with 40 minimalist form diagrams, double progression alerts, and auto-starting rest timer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
