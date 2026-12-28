@@ -1,16 +1,16 @@
 /* ==========================================================================
-   ICXNK Offline Service Worker (v13)
+   ICXNK Offline Service Worker (v14)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'icxnk-offline-v13';
+const CACHE_NAME = 'icxnk-offline-v14';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './assets/index-COUOQQS6.css',
-  './assets/index-Dm5_aAd8.js',
+  './assets/index-CYI55UiA.js',
   './assets/uncial-antiqua-latin-400-normal-DPalS0aZ.woff2',
   './assets/uncial-antiqua-latin-400-normal-WePRk9CT.woff',
   './assets/uncial-antiqua-latin-ext-400-normal-o5sM_o2v.woff',
@@ -41,9 +41,11 @@ const CORE_ASSETS = [
   './images/exercises/bulgarian-split-squat.svg',
   './images/exercises/barbell-rdl.svg',
   './images/exercises/heel-elevated-goblet-squat.svg',
+  './images/exercises/heel-elevated-db-squat.svg',
   './images/exercises/reverse-nordic-curl.svg',
   './images/exercises/single-leg-standing-calf-raise.svg',
   './images/exercises/lying-bench-leg-raise.svg',
+  './images/exercises/hanging-leg-raise.svg',
   './images/exercises/seated-db-shoulder-press.svg',
   './images/exercises/standing-barbell-ohp.svg',
   './images/exercises/flat-db-chest-flye.svg',
@@ -51,6 +53,7 @@ const CORE_ASSETS = [
   './images/exercises/overhead-triceps-extension.svg',
   './images/exercises/close-grip-diamond-push-ups.svg',
   './images/exercises/wide-grip-barbell-row.svg',
+  './images/exercises/chin-ups.svg',
   './images/exercises/dumbbell-pullover.svg',
   './images/exercises/bent-over-rear-delt-flye.svg',
   './images/exercises/db-concentration-curl.svg',
