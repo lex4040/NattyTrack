@@ -1,16 +1,16 @@
 /* ==========================================================================
-   ICXNK Offline Service Worker (v14)
+   ICXNK Offline Service Worker (v15)
    Network-first with cache fallback for app code so updates arrive right away
    when online, while remaining 100% offline-capable in Airplane Mode on iPhone 13.
    ========================================================================== */
 
-const CACHE_NAME = 'icxnk-offline-v14';
+const CACHE_NAME = 'icxnk-offline-v15';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './assets/index-COUOQQS6.css',
-  './assets/index-CYI55UiA.js',
+  './assets/index-CTuwvr8t.css',
+  './assets/index-DQ2cLa2b.js',
   './assets/uncial-antiqua-latin-400-normal-DPalS0aZ.woff2',
   './assets/uncial-antiqua-latin-400-normal-WePRk9CT.woff',
   './assets/uncial-antiqua-latin-ext-400-normal-o5sM_o2v.woff',
